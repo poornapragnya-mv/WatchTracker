@@ -9,10 +9,15 @@ export function normalize(s) {
     .replace(/['’`]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    // "Fantastic Four" vs TMDB's "Fantastic 4"
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/g, (w) => NUMBERS[w]);
 }
 
-const stripThe = (s) => s.replace(/^the /, '');
+const NUMBERS = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10' };
+
+// Drop studio prefixes and "the": "Marvel's Avengers Assemble" vs "Avengers Assemble".
+const stripThe = (s) => s.replace(/^(marvels|marvel studios|dcs) /, '').replace(/^the /, '');
 
 export function similarity(a, b) {
   const x = normalize(a);

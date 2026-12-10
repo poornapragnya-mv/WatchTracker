@@ -7,6 +7,7 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "start": "node server/index.js",
+    "set-key": "node scripts/set-key.js",
     "test": "node --test",
     "build": "npm --prefix web run build",
     "dev:web": "npm --prefix web run dev"
