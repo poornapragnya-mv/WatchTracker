@@ -1,0 +1,14 @@
+{
+  "name": "watch-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal movie and series tracker. Self-hosted, one SQLite file.",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test",
+    "build": "npm --prefix web run build",
+    "dev:web": "npm --prefix web run dev"
+  }
+}

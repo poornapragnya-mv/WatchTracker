@@ -1,0 +1,5 @@
+# Keep Unix line endings so the shell scripts run on the Android phone.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.db binary
