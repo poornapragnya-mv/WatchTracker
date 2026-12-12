@@ -17,30 +17,104 @@ function Progress({ watched, total }: { watched: number; total: number }) {
   );
 }
 
+type ColFilter = 'all' | 'progress' | 'todo' | 'done';
+const OPEN_KEY = 'wt.collections.open';
+
+function loadOpen(): number[] {
+  try {
+    return JSON.parse(localStorage.getItem(OPEN_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+const stateOf = (p: { total: number; watched: number }): Exclude<ColFilter, 'all'> =>
+  p.total > 0 && p.watched >= p.total ? 'done' : p.watched > 0 ? 'progress' : 'todo';
+const RANK = { progress: 0, todo: 1, done: 2 };
+
 export function Collections({ go }: { go: (h: string) => void }) {
   const { collections, reload, toast } = useStore();
   const [name, setName] = useState('');
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<ColFilter>('all');
+  const [open, setOpen] = useState<number[]>(loadOpen);
+  const [adding, setAdding] = useState(false);
   const roots = collections.filter((c) => c.parent_id == null);
+
+  const toggle = (id: number) => {
+    const next = open.includes(id) ? open.filter((x) => x !== id) : [...open, id];
+    setOpen(next);
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next));
+    } catch {
+      /* not remembered: fine */
+    }
+  };
 
   const create = async () => {
     if (!name.trim()) return;
     try {
       await api.createCollection(name.trim());
       setName('');
+      setAdding(false);
       reload();
     } catch (e) {
       toast((e as Error).message);
     }
   };
 
+  const needle = q.trim().toLowerCase();
+  const pass = (c: Collection) => (filter === 'all' || stateOf(c.progress) === filter) && (!needle || c.name.toLowerCase().includes(needle));
+  const sortKids = (list: Collection[]) =>
+    [...list].sort((x, y) => RANK[stateOf(x.progress)] - RANK[stateOf(y.progress)] || x.name.localeCompare(y.name));
+
+  const row = (c: Collection, parent?: Collection) => (
+    <button key={c.id} className={`col-row is-${stateOf(c.progress)}`} onClick={() => go(`#/collections/${c.id}`)}>
+      <span className="col-row-name">
+        {c.name}
+        {parent && needle && <span className="muted small"> · {parent.name}</span>}
+      </span>
+      <span className="col-row-count">
+        {stateOf(c.progress) === 'done' ? '✓ ' : ''}
+        {c.progress.watched}/{c.progress.total}
+      </span>
+      <span className="col-row-bar" aria-hidden="true">
+        <span style={{ width: `${c.progress.total ? (c.progress.watched / c.progress.total) * 100 : 0}%` }} />
+      </span>
+    </button>
+  );
+
   return (
     <div>
       <div className="toolbar">
-        <input className="grow" placeholder='New collection, e.g. "K-dramas" or "Horror"' value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} />
-        <button className="btn btn-accent" onClick={create}>
-          Create
+        <input className="grow" type="search" placeholder="Find a collection… (e.g. Conjuring)" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn" onClick={() => setAdding(!adding)} aria-expanded={adding}>
+          + New
         </button>
       </div>
+      {adding && (
+        <div className="toolbar">
+          <input className="grow" autoFocus placeholder='Name, e.g. "K-dramas" or "Horror"' value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} />
+          <button className="btn btn-accent" onClick={create}>
+            Create
+          </button>
+        </div>
+      )}
+      <div className="seg col-filter">
+        {(
+          [
+            ['all', 'All'],
+            ['progress', 'In progress'],
+            ['todo', 'Not started'],
+            ['done', 'Completed'],
+          ] as [ColFilter, string][]
+        ).map(([id, label]) => (
+          <button key={id} className={filter === id ? 'on' : ''} onClick={() => setFilter(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
       {roots.length === 0 && (
         <div className="empty">
           <p>No collections yet.</p>
@@ -49,27 +123,47 @@ export function Collections({ go }: { go: (h: string) => void }) {
           </button>
         </div>
       )}
-      <div className="col-list">
-        {roots.map((r) => (
-          <div key={r.id} className="col-card">
-            <button className="col-head" onClick={() => go(`#/collections/${r.id}`)}>
-              <span className="col-name">{r.name}</span>
-              <Progress {...r.progress} />
-            </button>
-            {collections.filter((c) => c.parent_id === r.id).length > 0 && (
-              <div className="col-children">
-                {collections
-                  .filter((c) => c.parent_id === r.id)
-                  .map((c) => (
-                    <button key={c.id} className="col-child" onClick={() => go(`#/collections/${c.id}`)}>
-                      <span>{c.name}</span>
-                      <Progress {...c.progress} />
-                    </button>
-                  ))}
+
+      <div className="col-groups">
+        {roots.map((r) => {
+          const kids = collections.filter((c) => c.parent_id === r.id);
+          const shown = sortKids(kids.filter(pass));
+          const selfMatch = !needle || r.name.toLowerCase().includes(needle);
+          if (!kids.length) {
+            if (!pass(r)) return null;
+            return (
+              <div key={r.id} className="col-group">
+                {row(r)}
               </div>
-            )}
-          </div>
-        ))}
+            );
+          }
+          if (!shown.length && !(selfMatch && filter === 'all')) return null;
+          const isOpen = open.includes(r.id) || (needle !== '' && shown.length > 0) || filter !== 'all';
+          const counts = { progress: 0, todo: 0, done: 0 };
+          kids.forEach((k) => counts[stateOf(k.progress)]++);
+          return (
+            <div key={r.id} className={`col-group ${isOpen ? 'open' : ''}`}>
+              <div className="col-group-head">
+                <button className="col-group-toggle" onClick={() => toggle(r.id)} aria-expanded={isOpen}>
+                  <span className="chev" aria-hidden="true">
+                    ▸
+                  </span>
+                  <span className="col-group-name">{r.name}</span>
+                  <span className="muted small">
+                    {kids.length} · {counts.progress} in progress · {counts.done} done
+                  </span>
+                </button>
+                <button className="btn btn-small btn-ghost" onClick={() => go(`#/collections/${r.id}`)}>
+                  Open
+                </button>
+              </div>
+              <div className="col-group-bar" aria-hidden="true">
+                <span style={{ width: `${r.progress.total ? (r.progress.watched / r.progress.total) * 100 : 0}%` }} />
+              </div>
+              {isOpen && <div className="col-rows">{shown.length ? shown.map((c) => row(c, r)) : <div className="muted small pad">Nothing matches.</div>}</div>}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

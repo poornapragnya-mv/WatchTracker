@@ -1,9 +1,11 @@
 // Build "Franchises / <name>" collections from TMDB movie collections (Harry Potter, The
-// Conjuring, ...). Only franchises with at least one movie you've tracked are created. Every
-// movie of the franchise is added in release order, so the timeline shows what's left.
-// Safe to run again: collections and items never duplicate.
+// Conjuring, ...). Only franchises where you've watched (or are watching) at least one movie
+// are created; "Plan to watch" alone doesn't count. Every movie of the franchise is added in
+// release order, so the timeline shows what's left. Franchises you haven't started are removed,
+// along with movies that were only there because of them. Safe to run again.
 export async function buildFranchises({ repo, tmdb, library }, { onProgress = () => {} } = {}) {
-  const movies = repo.listTitles().filter((t) => t.media_type === 'movie' && t.tmdb_id && t.status);
+  const seen = (t) => t.status === 'watched' || t.status === 'watching';
+  const movies = repo.listTitles().filter((t) => t.media_type === 'movie' && t.tmdb_id && seen(t));
   const groups = new Map();
   let done = 0;
   for (const t of movies) {
@@ -39,5 +41,26 @@ export async function buildFranchises({ repo, tmdb, library }, { onProgress = ()
     onProgress(movies.length + Math.round(((i + 1) / ids.length) * movies.length), movies.length * 2);
   }
   result.franchises.sort();
+  result.removed = pruneUnstarted(repo, seen);
   return result;
+}
+
+/** Drop franchise collections with nothing watched, then movies left in no collection and never touched. */
+function pruneUnstarted(repo, seen) {
+  const root = repo.listCollections().find((c) => c.name === 'Franchises' && c.parent_id == null);
+  if (!root) return 0;
+  let removed = 0;
+  for (const c of repo.listCollections().filter((x) => x.parent_id === root.id)) {
+    if (!repo.collectionItems(c.id).some(seen)) {
+      repo.deleteCollection(c.id);
+      removed++;
+    }
+  }
+  repo.db
+    .prepare(
+      `DELETE FROM titles WHERE status IS NULL AND rating IS NULL AND (notes IS NULL OR notes = '')
+       AND id NOT IN (SELECT title_id FROM collection_items)`,
+    )
+    .run();
+  return removed;
 }

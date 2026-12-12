@@ -1395,3 +1395,114 @@ h3 {
   color: var(--muted);
   width: 44px;
 }
+
+/* ---------- Collections list (grouped, collapsible) ---------- */
+.col-filter {
+  margin: 4px 0 12px;
+}
+.col-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.col-group {
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.col-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+}
+.col-group-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.chev {
+  display: inline-block;
+  transition: transform 0.15s;
+  color: var(--muted);
+}
+.col-group.open .chev {
+  transform: rotate(90deg);
+}
+.col-group-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.col-group-bar,
+.col-row-bar {
+  display: block;
+  height: 3px;
+  background: var(--bg3);
+}
+.col-group-bar span,
+.col-row-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.col-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.col-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 9px 14px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.col-group > .col-row {
+  border-top: 0;
+  padding-top: 12px;
+}
+.col-row:hover {
+  background: var(--bg3);
+}
+.col-row-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-row-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.col-row.is-done .col-row-count {
+  color: var(--ok);
+}
+.col-row.is-progress .col-row-count {
+  color: var(--watching);
+}
+.col-row-bar {
+  grid-column: 1 / -1;
+  margin: 8px -14px 0;
+  background: transparent;
+}
+.pad {
+  padding: 12px 14px;
+}

@@ -26,7 +26,8 @@ export function extractCandidates(text) {
     if (name.length < 2 || name.length > 60) return;
     const words = normalize(name).split(' ').filter(Boolean);
     if (!words.length || words.length > 9 || words.every((w) => STOP.has(w))) return;
-    if (!strong && words.length === 1 && name.length < 5) return;
+    // A lone word in a caption ("Kimi", "Home", "Us") is far more often not a title: needs a title pattern.
+    if (!strong && words.length === 1) return;
     out.push({ name, strong, year });
   };
 
