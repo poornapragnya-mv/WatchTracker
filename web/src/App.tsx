@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { attachPinch } from './cardSize';
 import { TitleModal } from './components/TitleModal';
 import { Collections, CollectionView } from './pages/Collections';
 import { Data } from './pages/Data';
@@ -40,6 +41,8 @@ function Shell() {
   const [theme, toggleTheme] = useTheme();
   const { toastMsg, openTitle } = useStore();
   useEffect(() => openTitle(null), [hash, openTitle]);
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => (mainRef.current ? attachPinch(mainRef.current) : undefined), []);
   const go = (h: string) => {
     window.location.hash = h;
     window.scrollTo(0, 0);
@@ -74,7 +77,9 @@ function Shell() {
           {theme === 'dark' ? '☀' : '☾'}
         </button>
       </header>
-      <main className="main">{page}</main>
+      <main className="main" ref={mainRef}>
+        {page}
+      </main>
       <footer className="footer">
         <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="tmdb-attr">
           <img src="/tmdb-logo.svg" alt="TMDB" height={14} onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />

@@ -333,12 +333,12 @@ h3 {
 /* poster grid */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-min, 150px), 1fr));
   gap: 16px 14px;
 }
 @media (max-width: 760px) {
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-min, 105px), 1fr));
     gap: 12px 10px;
   }
 }
@@ -1119,4 +1119,59 @@ h3 {
   background: var(--accent);
   border-radius: 999px;
   padding: 1px 8px;
+}
+
+/* card size control + season progress */
+.main {
+  touch-action: pan-x pan-y;
+}
+.count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.size-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.icon-btn.small {
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  font-size: 1.1rem;
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+}
+.season-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+}
+.season-bar span {
+  display: block;
+  height: 100%;
+  background: var(--watching);
+}
+.card-seasons {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--watching);
+}
+.card-seasons.full {
+  color: var(--ok);
+}
+.size-ctl .icon-btn {
+  margin-left: 0;
+  color: var(--text);
+}
+.season-bar.full span {
+  background: var(--ok);
 }

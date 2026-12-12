@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { TitleCard } from '../components/TitleCard';
+import { stepCardSize, useCardSize } from '../cardSize';
 import { collectionPath, countryName, descendants, useStore } from '../store';
 import { KIND_LABEL, STATUS_LABEL, type Kind, type Status, type Title } from '../types';
 
@@ -10,6 +11,7 @@ const SAVED = 'wt.library.filters';
 
 export function Library({ go }: { go: (h: string) => void }) {
   const { titles, collections, loading, error } = useStore();
+  const size = useCardSize();
   const initial = useMemo(() => {
     try {
       return JSON.parse(localStorage.getItem(SAVED) || '{}');
@@ -191,8 +193,19 @@ export function Library({ go }: { go: (h: string) => void }) {
         </div>
       )}
 
-      <div className="count muted">
-        {list.length} {list.length === 1 ? 'title' : 'titles'}
+      <div className="count-row">
+        <span className="count muted">
+          {list.length} {list.length === 1 ? 'title' : 'titles'}
+        </span>
+        <span className="size-ctl" title="Card size (or pinch with two fingers)">
+          <button className="icon-btn small" onClick={() => stepCardSize(-1)} disabled={size.smallest} aria-label="Smaller cards, more per row">
+            −
+          </button>
+          <span className="muted small">Size</span>
+          <button className="icon-btn small" onClick={() => stepCardSize(1)} disabled={size.largest} aria-label="Bigger cards, fewer per row">
+            +
+          </button>
+        </span>
       </div>
       {list.length === 0 ? (
         <div className="empty">

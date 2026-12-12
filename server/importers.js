@@ -109,7 +109,7 @@ function fromImdb(rows, hasRating, filename = '') {
       media_type: tv ? 'tv' : 'movie',
       title: r.Title,
       year: num(r.Year),
-      status: watchlist ? 'plan' : 'watched',
+      status: watchlist && rating == null ? 'plan' : 'watched',
       rating: rating,
       watched_date: date(r['Date Rated']),
     };
