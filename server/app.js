@@ -12,6 +12,7 @@ import { exportJson, exportCsv } from './exporters.js';
 import { computeStats } from './stats.js';
 import { buildFranchises } from './franchises.js';
 import { createSnaps } from './snaps.js';
+import { createDiscover } from './discover.js';
 import { startJob, getJob } from './jobs.js';
 
 const MIME = {
@@ -38,6 +39,7 @@ export function createApp(config) {
   const backups = createBackups({ db, repo, dir: backupDir, log });
   const ctx = { repo, tmdb, library };
   const snaps = createSnaps({ repo, tmdb, library, dataDir });
+  const discover = createDiscover({ repo, tmdb, library, log });
 
   const routes = [];
   const route = (method, pattern, handler) => {
@@ -160,6 +162,16 @@ export function createApp(config) {
   });
   route('GET', '/api/snaps', () => ({ snaps: snaps.recent() }));
 
+  // ---- Discover ----
+  route('GET', '/api/titles/:id/providers', async ({ params, query }) => {
+    const t = repo.getTitle(idParam(params.id));
+    if (!t) throw httpError(404, 'Not found');
+    return discover.providers(t, String(query.get('region') || 'JP').toUpperCase().slice(0, 2));
+  });
+  route('GET', '/api/upcoming', () => ({ items: discover.upcoming() }));
+  route('GET', '/api/recommend', async () => ({ results: await discover.recommend() }));
+  route('GET', '/api/wrapped', ({ query }) => discover.wrapped(query.get('year')));
+
   route('GET', '/api/jobs/:id', ({ params }) => {
     const job = getJob(params.id);
     if (!job) throw httpError(404, 'Job not found');
@@ -257,7 +269,7 @@ export function createApp(config) {
     fs.createReadStream(file).pipe(res);
   }
 
-  return { handle, repo, tmdb, backups, library };
+  return { handle, repo, tmdb, backups, library, discover };
 }
 
 function sendJson(res, status, obj) {

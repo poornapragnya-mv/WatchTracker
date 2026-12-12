@@ -66,6 +66,7 @@ public class ScanJob extends JobService {
             boolean retry = false;
             try {
                 retry = !scan(this);
+                if (params.getJobId() == JOB_PERIODIC) checkReleases(this);
             } catch (Throwable t) {
                 retry = true;
             } finally {
@@ -166,6 +167,51 @@ public class ScanJob extends JobService {
             return new JSONObject(buf.toString("UTF-8"));
         } finally {
             http.disconnect();
+        }
+    }
+
+    /** Notifies once per new season / franchise movie that came out in the last 2 weeks. */
+    static void checkReleases(Context c) {
+        try {
+            HttpURLConnection http = (HttpURLConnection) new URL(Prefs.server(c) + "/api/upcoming").openConnection();
+            http.setConnectTimeout(8000);
+            http.setReadTimeout(30000);
+            String body;
+            try (InputStream in = http.getInputStream()) {
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                body = buf.toString("UTF-8");
+            } finally {
+                http.disconnect();
+            }
+            JSONArray items = new JSONObject(body).optJSONArray("items");
+            if (items == null) return;
+            java.util.Set<String> done = new java.util.HashSet<>(Prefs.get(c).getStringSet("notified", new java.util.HashSet<>()));
+            boolean first = !Prefs.get(c).contains("notified");
+            String cutoff = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date(System.currentTimeMillis() - 14L * 86400000L));
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel("releases", "New releases", NotificationManager.IMPORTANCE_DEFAULT));
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject it = items.getJSONObject(i);
+                String key = it.optString("key");
+                if (!it.optBoolean("released") || it.optString("date").compareTo(cutoff) < 0 || done.contains(key)) continue;
+                done.add(key);
+                if (first) continue; // first run: just remember what's already out, don't spam
+                Intent open = new Intent(c, MainActivity.class).putExtra("hash", "#/discover/new");
+                PendingIntent pi = PendingIntent.getActivity(c, key.hashCode(), open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                nm.notify(key.hashCode(), new Notification.Builder(c, "releases")
+                        .setSmallIcon(android.R.drawable.ic_media_play)
+                        .setContentTitle("Out now: " + it.optString("title"))
+                        .setContentText(it.optString("what"))
+                        .setContentIntent(pi)
+                        .setAutoCancel(true)
+                        .build());
+            }
+            Prefs.get(c).edit().putStringSet("notified", done).apply();
+        } catch (Exception ignored) {
+            // not on home Wi-Fi: try again next time
         }
     }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, type Providers } from '../api';
 import { collectionPath, countryName, languageName, useStore } from '../store';
 import { KIND_LABEL, STATUS_LABEL, type Kind, type Status, type Title } from '../types';
 import { Poster } from './Poster';
@@ -10,10 +10,13 @@ export function TitleModal() {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [addCol, setAddCol] = useState('');
+  const [prov, setProv] = useState<Providers | null>(null);
 
   useEffect(() => {
     setNotes(t?.notes || '');
     setAddCol('');
+    setProv(null);
+    if (t?.tmdb_id) api.providers(t.id).then(setProv, () => setProv(null));
   }, [t?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -74,6 +77,7 @@ export function TitleModal() {
               {t.networks.length ? ` · ${t.networks.slice(0, 3).join(', ')}` : ''}
             </div>
             <p className="overview">{t.overview || 'No overview available.'}</p>
+            <WhereToWatch p={prov} />
           </div>
         </div>
 
@@ -224,6 +228,42 @@ export function TitleModal() {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function WhereToWatch({ p }: { p: Providers | null }) {
+  if (!p) return null;
+  const groups: [string, Providers['stream']][] = [
+    ['Stream', p.stream],
+    ['Free', p.free],
+    ['Rent', p.rent],
+    ['Buy', p.buy],
+  ];
+  const any = groups.some(([, l]) => l.length);
+  return (
+    <div className="wtw">
+      <div className="wtw-head">
+        📺 Where to watch in Japan
+        {p.link && (
+          <a href={p.link} target="_blank" rel="noreferrer" className="muted small">
+            JustWatch ↗
+          </a>
+        )}
+      </div>
+      {!any && <div className="muted small">Not on any streaming service in Japan right now.</div>}
+      {groups
+        .filter(([, l]) => l.length)
+        .map(([label, list]) => (
+          <div key={label} className="wtw-row">
+            <span className="wtw-label">{label}</span>
+            {list.slice(0, 8).map((x) => (
+              <span key={x.name} className="chip">
+                {x.name}
+              </span>
+            ))}
+          </div>
+        ))}
     </div>
   );
 }

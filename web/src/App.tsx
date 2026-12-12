@@ -3,6 +3,7 @@ import { attachPinch } from './cardSize';
 import { TitleModal } from './components/TitleModal';
 import { Collections, CollectionView } from './pages/Collections';
 import { Data } from './pages/Data';
+import { Discover } from './pages/Discover';
 import { Library } from './pages/Library';
 import { Search } from './pages/Search';
 import { Stats } from './pages/Stats';
@@ -11,6 +12,7 @@ import { StoreProvider, useStore } from './store';
 const NAV = [
   { hash: '#/', label: 'Library', icon: '▦' },
   { hash: '#/search', label: 'Search', icon: '⌕' },
+  { hash: '#/discover', label: 'Discover', icon: '✦' },
   { hash: '#/collections', label: 'Collections', icon: '☰' },
   { hash: '#/stats', label: 'Stats', icon: '▤' },
   { hash: '#/data', label: 'Import / Backup', icon: '⇅' },
@@ -52,6 +54,7 @@ function Shell() {
   const colMatch = hash.match(/^#\/collections\/(\d+)/);
   if (colMatch) page = <CollectionView id={Number(colMatch[1])} go={go} />;
   else if (hash.startsWith('#/search')) page = <Search />;
+  else if (hash.startsWith('#/discover')) page = <Discover go={go} />;
   else if (hash.startsWith('#/collections')) page = <Collections go={go} />;
   else if (hash.startsWith('#/stats')) page = <Stats />;
   else if (hash.startsWith('#/data')) page = <Data go={go} />;

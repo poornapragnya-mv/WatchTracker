@@ -43,8 +43,59 @@ export const api = {
   importChecklist: (body: { text?: string; starter?: boolean; root?: string }) => call<{ job: Job }>('POST', '/api/checklist', body),
   job: (id: string) => call<{ job: Job }>('GET', `/api/jobs/${id}`).then((r) => r.job),
   backups: () => call<BackupInfo>('GET', '/api/backups'),
+  providers: (id: number) => call<Providers>('GET', `/api/titles/${id}/providers`),
+  upcoming: () => call<{ items: Upcoming[] }>('GET', '/api/upcoming').then((r) => r.items),
+  recommend: () => call<{ results: Rec[] }>('GET', '/api/recommend').then((r) => r.results),
+  wrapped: (year?: number) => call<Wrapped>('GET', `/api/wrapped${year ? `?year=${year}` : ''}`),
   backupNow: () => call<{ file: string }>('POST', '/api/backups'),
 };
+
+export interface Provider {
+  name: string;
+  logo: string | null;
+}
+export interface Providers {
+  region: string;
+  link: string | null;
+  stream: Provider[];
+  free: Provider[];
+  rent: Provider[];
+  buy: Provider[];
+}
+export interface Upcoming {
+  key: string;
+  id: number;
+  title: string;
+  what: string;
+  date: string;
+  poster_path: string | null;
+  kind: 'season' | 'movie';
+  released: boolean;
+}
+export interface Rec {
+  tmdb_id: number;
+  media_type: 'movie' | 'tv';
+  title: string;
+  year: number | null;
+  poster_path: string | null;
+  overview: string;
+  tmdb_rating: number | null;
+  because: string[];
+}
+export interface Wrapped {
+  year: number;
+  years: number[];
+  total: number;
+  movies: number;
+  series: number;
+  anime: number;
+  hours: number;
+  genres: { key: string; n: number }[];
+  countries: { key: string; n: number }[];
+  months: number[];
+  busiest: number;
+  top: { id: number; title: string; year: number | null; rating: number; poster_path: string | null }[];
+}
 
 export async function waitForJob(id: string, onProgress: (j: Job) => void): Promise<Job> {
   for (;;) {

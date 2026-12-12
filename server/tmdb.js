@@ -66,8 +66,8 @@ export function createTmdb({ db, key, baseUrl = 'https://api.themoviedb.org/3', 
       const data = await get(`/search/${mediaType}`, params, { ttl: 7 * DAY });
       return (data?.results || []).map((r) => searchResult({ ...r, media_type: mediaType }));
     },
-    async details(mediaType, id) {
-      const data = await get(`/${mediaType}/${id}`, { append_to_response: 'external_ids' }, { ttl: 7 * DAY });
+    async details(mediaType, id, { ttl = 7 * DAY } = {}) {
+      const data = await get(`/${mediaType}/${id}`, { append_to_response: 'external_ids' }, { ttl });
       return data ? detailsToMeta(mediaType, data) : null;
     },
     async findImdb(imdbId) {

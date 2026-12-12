@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
                 ScanJob.scan(this);
             } catch (Throwable ignored) {
             }
+            ScanJob.checkReleases(this);
         }).start();
     }
 

@@ -42,6 +42,8 @@ const app = createApp({
 });
 
 if (process.env.DAILY_BACKUP !== 'off') app.backups.start();
+// Daily: new seasons for series you follow + new franchise movies (powers "New releases").
+if (process.env.DAILY_REFRESH !== 'off' && app.tmdb.configured) app.discover.startDaily();
 
 const server = http.createServer((req, res) => app.handle(req, res));
 server.listen(port, host, () => {

@@ -26,11 +26,11 @@ export function createLibrary({ repo, tmdb, posters }) {
     return { title, created: true };
   }
 
-  async function refresh(id) {
+  async function refresh(id, { maxAgeMs } = {}) {
     const t = repo.getTitle(id);
     if (!t) throw httpError(404, 'Not found');
     if (!t.tmdb_id) return t;
-    const meta = await tmdb.details(t.media_type, t.tmdb_id);
+    const meta = await tmdb.details(t.media_type, t.tmdb_id, maxAgeMs != null ? { ttl: maxAgeMs } : undefined);
     if (!meta) throw httpError(404, 'Title no longer on TMDB');
     const updated = repo.updateMeta(id, { ...meta, keepKind: true });
     posters?.prefetch(updated.poster_path);
