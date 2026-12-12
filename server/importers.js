@@ -32,7 +32,7 @@ export function detectAndParse(content, filename = '') {
   const has = (h) => headers.some((x) => x.toLowerCase() === h.toLowerCase());
   if (has('tmdb_id') && has('media_type') && has('status')) return { format: 'Watch Tracker backup (CSV)', items: fromOwnCsv(rows) };
   if (has('Letterboxd URI')) return { format: 'Letterboxd', items: fromLetterboxd(rows, lower) };
-  if (has('Const') && (has('Title Type') || has('Your Rating'))) return { format: 'IMDb', items: fromImdb(rows, has('Your Rating')) };
+  if (has('Const') && (has('Title Type') || has('Your Rating'))) return { format: 'IMDb', items: fromImdb(rows, has('Your Rating'), lower) };
   if (has('watched_at') || has('listed_at') || headers.some((h) => /trakt/i.test(h))) return { format: 'Trakt (CSV)', items: fromTraktCsv(rows, lower) };
   if (headers.some((h) => /^(title|name)$/i.test(h))) return { format: 'Generic CSV', items: fromGenericCsv(rows) };
   throw new Error('Could not recognise this CSV. It needs at least a "title" or "name" column.');
@@ -96,18 +96,22 @@ function fromLetterboxd(rows, filename) {
   }));
 }
 
-function fromImdb(rows, hasRating) {
+// IMDb exports: Ratings (has "Your Rating"), Watchlist (filename contains "watchlist") and
+// custom lists. Only the Watchlist means "plan to watch"; ratings and custom lists mean watched.
+function fromImdb(rows, hasRating, filename = '') {
+  const watchlist = !hasRating && /watchlist/.test(filename);
   return rows.map((r) => {
     const type = (r['Title Type'] || '').toLowerCase();
     const tv = /series|mini|tv episode/.test(type);
+    const rating = num(r['Your Rating']);
     return {
       imdb_id: r.Const,
       media_type: tv ? 'tv' : 'movie',
       title: r.Title,
       year: num(r.Year),
-      status: hasRating ? 'watched' : 'plan',
-      rating: hasRating ? num(r['Your Rating']) : null,
-      watched_date: hasRating ? date(r['Date Rated']) : null,
+      status: watchlist ? 'plan' : 'watched',
+      rating: rating,
+      watched_date: date(r['Date Rated']),
     };
   });
 }
