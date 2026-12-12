@@ -11,6 +11,7 @@ import { detectAndParse, importItems, importChecklist } from './importers.js';
 import { exportJson, exportCsv } from './exporters.js';
 import { computeStats } from './stats.js';
 import { buildFranchises } from './franchises.js';
+import { createSnaps } from './snaps.js';
 import { startJob, getJob } from './jobs.js';
 
 const MIME = {
@@ -36,6 +37,7 @@ export function createApp(config) {
   const library = createLibrary({ repo, tmdb, posters });
   const backups = createBackups({ db, repo, dir: backupDir, log });
   const ctx = { repo, tmdb, library };
+  const snaps = createSnaps({ repo, tmdb, library, dataDir });
 
   const routes = [];
   const route = (method, pattern, handler) => {
@@ -150,6 +152,13 @@ export function createApp(config) {
     if (!tmdb.configured) throw httpError(503, 'TMDB key missing: add TMDB_API_KEY to the .env file and restart.');
     return { job: startJob('franchises', (progress) => buildFranchises(ctx, { onProgress: progress })) };
   });
+
+  // Screenshot -> watchlist (used by the Android app). Body: { image: base64 }.
+  route('POST', '/api/snap', async ({ body }) => {
+    if (!tmdb.configured) throw httpError(503, 'TMDB key missing: add TMDB_API_KEY to the .env file and restart.');
+    return snaps.submit(body.image);
+  });
+  route('GET', '/api/snaps', () => ({ snaps: snaps.recent() }));
 
   route('GET', '/api/jobs/:id', ({ params }) => {
     const job = getJob(params.id);
