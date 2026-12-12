@@ -138,6 +138,17 @@ export function Data({ go }: { go: (h: string) => void }) {
       </section>
 
       <section className="panel">
+        <h3>Franchise collections</h3>
+        <p className="muted small">
+          Finds every movie series you've watched something from (Harry Potter, The Conjuring, ...) and makes a collection with all its movies in release
+          order, under "Franchises". Run it again after imports to pick up new ones.
+        </p>
+        <button className="btn btn-accent" disabled={busy || tmdbReady === false} onClick={() => run('Building franchise collections', () => api.buildFranchises())}>
+          Build franchise collections
+        </button>
+      </section>
+
+      <section className="panel">
         <h3>Paste your own checklist</h3>
         <p className="muted small">
           Same format as the starter list: an ALL-CAPS line starts a collection (e.g. HORROR), a normal line starts a section, and each title is a line

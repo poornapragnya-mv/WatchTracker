@@ -39,6 +39,7 @@ export const api = {
   clearIssues: () => call('DELETE', '/api/issues'),
   importFile: (content: string, filename: string) =>
     call<{ job: Job; format: string; count: number }>('POST', '/api/import', { content, filename }),
+  buildFranchises: () => call<{ job: Job }>('POST', '/api/franchises'),
   importChecklist: (body: { text?: string; starter?: boolean; root?: string }) => call<{ job: Job }>('POST', '/api/checklist', body),
   job: (id: string) => call<{ job: Job }>('GET', `/api/jobs/${id}`).then((r) => r.job),
   backups: () => call<BackupInfo>('GET', '/api/backups'),

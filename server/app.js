@@ -10,6 +10,7 @@ import { createBackups, snapshot } from './backup.js';
 import { detectAndParse, importItems, importChecklist } from './importers.js';
 import { exportJson, exportCsv } from './exporters.js';
 import { computeStats } from './stats.js';
+import { buildFranchises } from './franchises.js';
 import { startJob, getJob } from './jobs.js';
 
 const MIME = {
@@ -143,6 +144,11 @@ export function createApp(config) {
       importChecklist(ctx, text, { source: body.starter ? 'Starter checklist' : 'Checklist', defaultRoot: body.root || 'Checklist', onProgress: progress }),
     );
     return { job };
+  });
+
+  route('POST', '/api/franchises', () => {
+    if (!tmdb.configured) throw httpError(503, 'TMDB key missing: add TMDB_API_KEY to the .env file and restart.');
+    return { job: startJob('franchises', (progress) => buildFranchises(ctx, { onProgress: progress })) };
   });
 
   route('GET', '/api/jobs/:id', ({ params }) => {
