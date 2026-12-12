@@ -66,7 +66,7 @@ function Shell() {
     <>
       <header className="topbar">
         <a className="brand" href="#/">
-          <img src="/icon.svg" alt="" width={26} height={26} />
+          <img src="/logo-mark.png" alt="" height={26} width={63} />
           <span>Watch Tracker</span>
         </a>
         <nav className="nav-desktop">
