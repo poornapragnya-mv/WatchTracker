@@ -55,6 +55,11 @@ export function createApp(config) {
   const withCollections = (t) => t && { ...t, collection_ids: repo.db.prepare('SELECT collection_id FROM collection_items WHERE title_id = ?').all(t.id).map((r) => r.collection_id) };
 
   // ---------- API ----------
+  route('GET', '/api/app', () => {
+    const f = path.join(dataDir, 'app', 'version.json');
+    return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : { versionCode: 0 };
+  });
+
   route('GET', '/api/health', () => ({ ok: true, tmdb: tmdb.configured, version: 1 }));
 
   route('GET', '/api/search', async ({ query }) => {
@@ -210,6 +215,13 @@ export function createApp(config) {
         return fs.createReadStream(tmp).on('close', () => fs.rm(tmp, () => {})).pipe(res);
       }
       if (req.method === 'GET' && pathname.startsWith('/img/')) return await servePoster(res, pathname);
+      // Android app self-update: the published APK lives in data/app (see android/publish.sh).
+      if (req.method === 'GET' && pathname === '/WatchTracker.apk') {
+        const apk = path.join(dataDir, 'app', 'WatchTracker.apk');
+        if (!fs.existsSync(apk)) throw httpError(404, 'No app published yet');
+        res.writeHead(200, { 'content-type': 'application/vnd.android.package-archive', 'content-length': fs.statSync(apk).size, 'cache-control': 'no-store' });
+        return fs.createReadStream(apk).pipe(res);
+      }
 
       for (const r of routes) {
         if (r.method !== req.method) continue;

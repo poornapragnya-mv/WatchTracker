@@ -66,7 +66,10 @@ public class ScanJob extends JobService {
             boolean retry = false;
             try {
                 retry = !scan(this);
-                if (params.getJobId() == JOB_PERIODIC) checkReleases(this);
+                if (params.getJobId() == JOB_PERIODIC) {
+                    checkReleases(this);
+                    Updater.checkAndNotify(this);
+                }
             } catch (Throwable t) {
                 retry = true;
             } finally {
@@ -80,6 +83,18 @@ public class ScanJob extends JobService {
     @Override
     public boolean onStopJob(JobParameters params) {
         return true;
+    }
+
+    /** Optional UI hook so the open app can show scan progress. */
+    interface Progress {
+        void update(int done, int total, int added);
+    }
+
+    static volatile Progress progress;
+
+    private static void report(int done, int total, int added) {
+        Progress p = progress;
+        if (p != null) p.update(done, total, added);
     }
 
     /** Returns false when the server was unreachable (so the caller can retry later). */
@@ -109,6 +124,8 @@ public class ScanJob extends JobService {
                 if (id > maxSeen) maxSeen = id;
             }
         }
+        int done = 0, addedCount = 0;
+        report(0, todo.size(), 0);
         for (long[] row : todo) {
             long id = row[0];
             JSONObject res;
@@ -120,7 +137,12 @@ public class ScanJob extends JobService {
                 return false;
             }
             Prefs.setLastId(c, id);
-            if (res != null) notifyAdded(c, res.optJSONArray("added"));
+            if (res != null) {
+                JSONArray added = res.optJSONArray("added");
+                if (added != null) addedCount += added.length();
+                notifyAdded(c, added);
+            }
+            report(++done, todo.size(), addedCount);
         }
         if (maxSeen > Prefs.lastId(c)) Prefs.setLastId(c, maxSeen);
         return true;

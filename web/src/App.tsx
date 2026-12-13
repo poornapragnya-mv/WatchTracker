@@ -9,6 +9,16 @@ import { Search } from './pages/Search';
 import { Stats } from './pages/Stats';
 import { StoreProvider, useStore } from './store';
 
+const MOBILE_NAV = [
+  { hash: '#/', label: 'Library', icon: '▦' },
+  { hash: '#/discover', label: 'Discover', icon: '✦' },
+  { hash: '#/collections', label: 'Collections', icon: '☰' },
+];
+const MORE = [
+  { hash: '#/stats', label: 'Stats', icon: '▤' },
+  { hash: '#/data', label: 'Import / Backup', icon: '⇅' },
+];
+
 const NAV = [
   { hash: '#/', label: 'Library', icon: '▦' },
   { hash: '#/search', label: 'Search', icon: '⌕' },
@@ -43,6 +53,16 @@ function Shell() {
   const [theme, toggleTheme] = useTheme();
   const { toastMsg, openTitle } = useStore();
   useEffect(() => openTitle(null), [hash, openTitle]);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => setMoreOpen(false), [hash]);
+  useEffect(() => {
+    // Android app's Back button asks the page first: close the More sheet if it is open.
+    (window as unknown as { wtBack?: () => boolean }).wtBack = () => {
+      if (!moreOpen) return false;
+      setMoreOpen(false);
+      return true;
+    };
+  }, [moreOpen]);
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => (mainRef.current ? attachPinch(mainRef.current) : undefined), []);
   const go = (h: string) => {
@@ -76,7 +96,13 @@ function Shell() {
             </a>
           ))}
         </nav>
-        <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle dark mode" title="Toggle dark mode">
+        <a className={'icon-btn search-btn' + (active('#/search') ? ' on' : '')} href="#/search" aria-label="Search" title="Search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="M15.5 15.5L21 21" />
+          </svg>
+        </a>
+        <button className="icon-btn theme-btn" onClick={toggleTheme} aria-label="Toggle dark mode" title="Toggle dark mode">
           {theme === 'dark' ? '☀' : '☾'}
         </button>
       </header>
@@ -90,13 +116,33 @@ function Shell() {
         </a>
       </footer>
       <nav className="nav-mobile">
-        {NAV.map((n) => (
+        {MOBILE_NAV.map((n) => (
           <a key={n.hash} href={n.hash} className={active(n.hash) ? 'on' : ''}>
             <span className="nav-icon">{n.icon}</span>
-            <span>{n.label.split(' ')[0]}</span>
+            <span>{n.label}</span>
           </a>
         ))}
+        <button className={MORE.some((m) => active(m.hash)) || moreOpen ? 'on' : ''} onClick={() => setMoreOpen((o) => !o)}>
+          <span className="nav-icon">⋯</span>
+          <span>More</span>
+        </button>
       </nav>
+      {moreOpen && (
+        <div className="more-backdrop" onClick={() => setMoreOpen(false)}>
+          <div className="more-sheet" onClick={(e) => e.stopPropagation()}>
+            {MORE.map((m) => (
+              <a key={m.hash} href={m.hash} className={active(m.hash) ? 'on' : ''}>
+                <span className="nav-icon">{m.icon}</span>
+                {m.label}
+              </a>
+            ))}
+            <button onClick={toggleTheme}>
+              <span className="nav-icon">{theme === 'dark' ? '☀' : '☾'}</span>
+              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            </button>
+          </div>
+        </div>
+      )}
       <TitleModal />
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </>
